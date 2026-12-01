@@ -11,10 +11,21 @@
         android:padding="24dp">
 
         <TextView
+            android:id="@+id/tvPerm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFF3CD"
+            android:padding="12dp"
+            android:textColor="#664D03"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/tvCountdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
+            android:paddingTop="12dp"
             android:text="--:--"
             android:textSize="56sp"
             android:textStyle="bold" />
@@ -56,12 +67,40 @@
             android:maxLength="60" />
 
         <Switch
+            android:id="@+id/swWindow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="20dp"
+            android:paddingBottom="8dp"
+            android:text="정해진 시간에만 알람 울리기" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnWinStart"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="켜지는 시간 09:00" />
+
+            <Button
+                android:id="@+id/btnWinEnd"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="꺼지는 시간 22:00" />
+        </LinearLayout>
+
+        <Switch
             android:id="@+id/swSound"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="20dp"
             android:paddingBottom="8dp"
-            android:text="소리" />
+            android:text="소리 (10초)" />
 
         <Switch
             android:id="@+id/swVibrate"
@@ -69,7 +108,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="8dp"
             android:paddingBottom="20dp"
-            android:text="진동" />
+            android:text="진동 (10초)" />
 
         <Button
             android:id="@+id/btnToggle"

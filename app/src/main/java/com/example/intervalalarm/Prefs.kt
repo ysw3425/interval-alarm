@@ -29,4 +29,19 @@ class Prefs(context: Context) {
     var nextAt: Long
         get() = p.getLong("nextAt", 0L)
         set(v) = p.edit().putLong("nextAt", v).apply()
+
+    /** 켜지는/꺼지는 시간 사용 여부 */
+    var useWindow: Boolean
+        get() = p.getBoolean("useWindow", false)
+        set(v) = p.edit().putBoolean("useWindow", v).apply()
+
+    /** 알람이 켜지는 시각 (하루 중 몇 분째) */
+    var startMin: Int
+        get() = p.getInt("startMin", 9 * 60)
+        set(v) = p.edit().putInt("startMin", v).apply()
+
+    /** 알람이 꺼지는 시각 (하루 중 몇 분째) */
+    var endMin: Int
+        get() = p.getInt("endMin", 22 * 60)
+        set(v) = p.edit().putInt("endMin", v).apply()
 }
