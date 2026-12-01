@@ -30,6 +30,11 @@ class Prefs(context: Context) {
         get() = p.getLong("nextAt", 0L)
         set(v) = p.edit().putLong("nextAt", v).apply()
 
+    /** 알람을 잠시 꺼 둔 경우, 다시 울리는 시각 (0이면 잠시 끈 상태 아님) */
+    var pausedUntil: Long
+        get() = p.getLong("pausedUntil", 0L)
+        set(v) = p.edit().putLong("pausedUntil", v).apply()
+
     /** 켜지는/꺼지는 시간 사용 여부 */
     var useWindow: Boolean
         get() = p.getBoolean("useWindow", false)

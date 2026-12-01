@@ -90,6 +90,16 @@ class RingService : Service() {
             .setContentIntent(pi)
             .setOngoing(ongoing)
             .setAutoCancel(!ongoing)
+        val dismissPi = PendingIntent.getBroadcast(
+            this, 3, Intent(this, DismissReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        @Suppress("DEPRECATION")
+        b.addAction(
+            Notification.Action.Builder(
+                android.R.drawable.ic_menu_close_clear_cancel, "끄기", dismissPi
+            ).build()
+        )
         if (fullScreen) b.setFullScreenIntent(pi, true)
         return b.build()
     }

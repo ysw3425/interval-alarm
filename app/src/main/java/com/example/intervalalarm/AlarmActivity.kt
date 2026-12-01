@@ -1,6 +1,8 @@
 package com.example.intervalalarm
 
 import android.app.Activity
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -11,8 +13,14 @@ import android.widget.Toast
 /** 알람이 울릴 때 뜨는 화면. 잠금 화면 위에도 표시된다. */
 class AlarmActivity : Activity() {
 
+    companion object {
+        @Volatile
+        var instance: AlarmActivity? = null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        instance = this
         @Suppress("DEPRECATION")
         window.addFlags(
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
@@ -31,6 +39,11 @@ class AlarmActivity : Activity() {
         findViewById<Button>(R.id.btnSnooze3).setOnClickListener { snooze(3) }
     }
 
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
     private fun silence() {
         RingService.instance?.stopAlerts()
     }
@@ -47,13 +60,27 @@ class AlarmActivity : Activity() {
         finishAlarm()
     }
 
-    // 음량 버튼을 누르면 소리/진동이 즉시 꺼진다.
+    /** 화면을 바로 끈다. 기기 관리자(화면 잠금) 권한이 켜져 있어야 즉시 꺼진다. */
+    private fun screenOff() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        try {
+            val dpm = getSystemService(DevicePolicyManager::class.java)
+            if (dpm.isAdminActive(ComponentName(this, AdminReceiver::class.java))) {
+                dpm.lockNow()
+            }
+        } catch (e: Exception) {
+        }
+    }
+
+    // 음량 버튼: 소리/진동을 끄고 화면도 끈다.
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
             keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
             keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
         ) {
             silence()
+            screenOff()
+            finish()
             return true
         }
         return super.onKeyDown(keyCode, event)

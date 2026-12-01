@@ -82,6 +82,7 @@ object Alarms {
         val prefs = Prefs(ctx)
         val next = adjustIntoWindow(prefs, System.currentTimeMillis() + prefs.minutes * 60_000L)
         prefs.nextAt = next
+        prefs.pausedUntil = 0L
         schedule(ctx, next)
     }
 
@@ -90,6 +91,7 @@ object Alarms {
         val prefs = Prefs(ctx)
         val next = adjustIntoWindow(prefs, System.currentTimeMillis() + hours * 3_600_000L)
         prefs.nextAt = next
+        prefs.pausedUntil = next
         schedule(ctx, next)
     }
 }

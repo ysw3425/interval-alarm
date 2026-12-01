@@ -111,10 +111,50 @@
             android:text="진동 (10초)" />
 
         <Button
+            android:id="@+id/btnAdmin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="음량 버튼으로 화면 끄기 허용하기"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/btnToggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="시작" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingTop="20dp"
+            android:text="진행 중인 알람 잠시 끄기" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPause1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="1시간" />
+
+            <Button
+                android:id="@+id/btnPause2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="2시간" />
+
+            <Button
+                android:id="@+id/btnPause3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="3시간" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/btnTest"

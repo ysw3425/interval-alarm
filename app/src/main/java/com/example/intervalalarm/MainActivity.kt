@@ -19,6 +19,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
@@ -33,6 +39,10 @@ class MainActivity : Activity() {
     private lateinit var tvCountdown: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvPerm: TextView
+    private lateinit var btnAdmin: Button
+    private lateinit var btnPause1: Button
+    private lateinit var btnPause2: Button
+    private lateinit var btnPause3: Button
     private val handler = Handler(Looper.getMainLooper())
 
     private val ticker = object : Runnable {
@@ -59,6 +69,27 @@ class MainActivity : Activity() {
         tvCountdown = findViewById(R.id.tvCountdown)
         tvStatus = findViewById(R.id.tvStatus)
         tvPerm = findViewById(R.id.tvPerm)
+        btnAdmin = findViewById(R.id.btnAdmin)
+        btnPause1 = findViewById(R.id.btnPause1)
+        btnPause2 = findViewById(R.id.btnPause2)
+        btnPause3 = findViewById(R.id.btnPause3)
+
+        btnPause1.setOnClickListener { pause(1) }
+        btnPause2.setOnClickListener { pause(2) }
+        btnPause3.setOnClickListener { pause(3) }
+        btnAdmin.setOnClickListener {
+            startActivity(
+                Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                    .putExtra(
+                        DevicePolicyManager.EXTRA_DEVICE_ADMIN,
+                        ComponentName(this, AdminReceiver::class.java)
+                    )
+                    .putExtra(
+                        DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                        "알람 화면에서 음량 버튼을 누르면 화면을 바로 끄고 잠그는 데에만 사용돼요."
+                    )
+            )
+        }
 
         etMinutes.setText(prefs.minutes.toString())
         etMessage.setText(prefs.message)
@@ -157,8 +188,17 @@ class MainActivity : Activity() {
         refreshUi()
     }
 
+    /** 진행 중인 알람을 hours시간 동안 잠시 끈다. */
+    private fun pause(hours: Int) {
+        if (!prefs.running) return
+        Alarms.snooze(this, hours)
+        Toast.makeText(this, "${hours}시간 동안 알람을 잠시 꺼요", Toast.LENGTH_SHORT).show()
+        refreshUi()
+    }
+
     private fun stop() {
         prefs.running = false
+        prefs.pausedUntil = 0L
         Alarms.cancel(this)
         refreshUi()
     }
@@ -178,11 +218,27 @@ class MainActivity : Activity() {
         btnWinStart.isEnabled = prefs.useWindow
         btnWinEnd.isEnabled = prefs.useWindow
 
-        var status = if (running) "${prefs.minutes}분마다 알람 울리는 중" else "대기 중"
+        val paused = running && prefs.pausedUntil > System.currentTimeMillis()
+        var status = when {
+            paused -> {
+                val at = SimpleDateFormat("HH:mm", Locale.KOREA).format(Date(prefs.nextAt))
+                "⏸ 잠시 꺼짐 — $at 에 다시 울려요"
+            }
+            running -> "${prefs.minutes}분마다 알람 울리는 중"
+            else -> "대기 중"
+        }
         if (prefs.useWindow) {
             status += "\n(${fmtTime(prefs.startMin)} ~ ${fmtTime(prefs.endMin)} 사이에만)"
         }
         tvStatus.text = status
+
+        btnPause1.isEnabled = running
+        btnPause2.isEnabled = running
+        btnPause3.isEnabled = running
+
+        val dpm = getSystemService(DevicePolicyManager::class.java)
+        val adminOn = dpm.isAdminActive(ComponentName(this, AdminReceiver::class.java))
+        btnAdmin.visibility = if (adminOn) android.view.View.GONE else android.view.View.VISIBLE
 
         val miss = missing()
         if (miss.isEmpty()) {

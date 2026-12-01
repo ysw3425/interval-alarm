@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 위쪽 손잡이 -->
+    <path
+        android:pathData="M50,27.5 L58,27.5"
+        android:strokeColor="#FFC83D"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+
+    <!-- 양쪽 종 -->
+    <path
+        android:fillColor="#FFC83D"
+        android:pathData="M30.5,33 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
+    <path
+        android:fillColor="#FFC83D"
+        android:pathData="M64.5,33 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
+
+    <!-- 다리 -->
+    <path
+        android:pathData="M43,76 L38,83 M65,76 L70,83"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+
+    <!-- 몸통 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,56 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0" />
+
+    <!-- 시계판 -->
+    <path
+        android:fillColor="#EAF0FF"
+        android:pathData="M35,56 a19,19 0 1,0 38,0 a19,19 0 1,0 -38,0" />
+
+    <!-- 시침/분침 -->
+    <path
+        android:pathData="M54,56 L54,43 M54,56 L63,61"
+        android:strokeColor="#3B6FF0"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 가운데 점 -->
+    <path
+        android:fillColor="#3B6FF0"
+        android:pathData="M51.5,56 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
+</vector>
