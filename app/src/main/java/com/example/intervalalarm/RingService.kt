@@ -31,10 +31,11 @@ class RingService : Service() {
         @Volatile
         var instance: RingService? = null
 
-        fun openPendingIntent(ctx: Context): PendingIntent =
+        fun openPendingIntent(ctx: Context, id: Int): PendingIntent =
             PendingIntent.getActivity(
                 ctx, 2,
                 Intent(ctx, AlarmActivity::class.java)
+                    .putExtra("id", id)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
@@ -46,6 +47,7 @@ class RingService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val autoStop = Runnable { stopAlerts() }
+    private var alarm: Alarm = Alarm(id = -1)
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var session: MediaSession? = null
@@ -56,6 +58,15 @@ class RingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         instance = this
         Alarms.ensureChannels(this)
+
+        val id = intent?.getIntExtra("id", -1) ?: -1
+        alarm = (if (id != -1) AlarmStore.get(this, id) else null)
+            ?: Alarm(
+                id = id,
+                message = intent?.getStringExtra("message") ?: "",
+                sound = intent?.getBooleanExtra("sound", true) ?: true,
+                vibrate = intent?.getBooleanExtra("vibrate", true) ?: true
+            )
 
         val n = buildNotification(fullScreen = true, ongoing = true)
         if (Build.VERSION.SDK_INT >= 29) {
@@ -80,12 +91,11 @@ class RingService : Service() {
     }
 
     private fun buildNotification(fullScreen: Boolean, ongoing: Boolean): Notification {
-        val prefs = Prefs(this)
-        val pi = openPendingIntent(this)
+        val pi = openPendingIntent(this, alarm.id)
         val b = Notification.Builder(this, Alarms.CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("⏰ 알람")
-            .setContentText(prefs.message.ifBlank { "알람이 울렸어요" })
+            .setContentText(alarm.message.ifBlank { "알람이 울렸어요" })
             .setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(pi)
             .setOngoing(ongoing)
@@ -105,13 +115,12 @@ class RingService : Service() {
     }
 
     private fun startAlerts() {
-        val prefs = Prefs(this)
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-        if (prefs.sound) {
+        if (alarm.sound) {
             try {
                 val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -126,7 +135,7 @@ class RingService : Service() {
             }
         }
 
-        if (prefs.vibrate) {
+        if (alarm.vibrate) {
             try {
                 val v = getSystemService(Vibrator::class.java)
                 @Suppress("DEPRECATION")

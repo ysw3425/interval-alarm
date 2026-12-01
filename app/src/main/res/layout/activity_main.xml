@@ -1,165 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvPerm"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFF3CD"
+        android:padding="12dp"
+        android:textColor="#664D03"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btnAdmin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="음량 버튼으로 화면 끄기 허용하기"
+        android:visibility="gone" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingTop="8dp"
+        android:text="켜져 있는 모든 알람 잠시 끄기" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <TextView
-            android:id="@+id/tvPerm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#FFF3CD"
-            android:padding="12dp"
-            android:textColor="#664D03"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/tvCountdown"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="12dp"
-            android:text="--:--"
-            android:textSize="56sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingBottom="24dp"
-            android:text="대기 중"
-            android:textSize="16sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="알람 간격 (분)" />
-
-        <EditText
-            android:id="@+id/etMinutes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="number"
-            android:maxLength="4"
-            android:text="10" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:text="알람 문구" />
-
-        <EditText
-            android:id="@+id/etMessage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="예: 물 마시기, 스트레칭 하기"
-            android:inputType="text"
-            android:maxLength="60" />
-
-        <Switch
-            android:id="@+id/swWindow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="20dp"
-            android:paddingBottom="8dp"
-            android:text="정해진 시간에만 알람 울리기" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnWinStart"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="켜지는 시간 09:00" />
-
-            <Button
-                android:id="@+id/btnWinEnd"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="꺼지는 시간 22:00" />
-        </LinearLayout>
-
-        <Switch
-            android:id="@+id/swSound"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="20dp"
-            android:paddingBottom="8dp"
-            android:text="소리 (10초)" />
-
-        <Switch
-            android:id="@+id/swVibrate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="8dp"
-            android:paddingBottom="20dp"
-            android:text="진동 (10초)" />
+        android:orientation="horizontal">
 
         <Button
-            android:id="@+id/btnAdmin"
-            android:layout_width="match_parent"
+            android:id="@+id/btnPause1"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="음량 버튼으로 화면 끄기 허용하기"
-            android:visibility="gone" />
+            android:layout_weight="1"
+            android:text="1시간" />
 
         <Button
-            android:id="@+id/btnToggle"
-            android:layout_width="match_parent"
+            android:id="@+id/btnPause2"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="시작" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="20dp"
-            android:text="진행 중인 알람 잠시 끄기" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnPause1"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="1시간" />
-
-            <Button
-                android:id="@+id/btnPause2"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="2시간" />
-
-            <Button
-                android:id="@+id/btnPause3"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="3시간" />
-        </LinearLayout>
+            android:layout_weight="1"
+            android:text="2시간" />
 
         <Button
-            android:id="@+id/btnTest"
-            android:layout_width="match_parent"
+            android:id="@+id/btnPause3"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="지금 테스트 알람" />
+            android:layout_weight="1"
+            android:text="3시간" />
     </LinearLayout>
-</ScrollView>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <TextView
+            android:id="@+id/tvEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:text="저장된 알람이 없어요\n아래 버튼으로 추가해 보세요"
+            android:textSize="16sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <Button
+        android:id="@+id/btnAdd"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="+ 알람 추가" />
+</LinearLayout>

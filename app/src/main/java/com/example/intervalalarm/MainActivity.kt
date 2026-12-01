@@ -4,7 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationManager
-import android.app.TimePickerDialog
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -13,70 +14,74 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.text.Editable
-import android.text.TextWatcher
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
 import android.widget.Button
-import android.widget.EditText
+import android.widget.ListView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** 저장된 알람 목록 화면. */
 class MainActivity : Activity() {
-    private lateinit var prefs: Prefs
-    private lateinit var etMinutes: EditText
-    private lateinit var etMessage: EditText
-    private lateinit var swSound: Switch
-    private lateinit var swVibrate: Switch
-    private lateinit var swWindow: Switch
-    private lateinit var btnWinStart: Button
-    private lateinit var btnWinEnd: Button
-    private lateinit var btnToggle: Button
-    private lateinit var tvCountdown: TextView
-    private lateinit var tvStatus: TextView
+    private lateinit var list: ListView
+    private lateinit var tvEmpty: TextView
     private lateinit var tvPerm: TextView
     private lateinit var btnAdmin: Button
-    private lateinit var btnPause1: Button
-    private lateinit var btnPause2: Button
-    private lateinit var btnPause3: Button
+    private var items: List<Alarm> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
 
     private val ticker = object : Runnable {
         override fun run() {
-            refreshCountdown()
-            handler.postDelayed(this, 500)
+            reload()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    private val adapter = object : BaseAdapter() {
+        override fun getCount() = items.size
+        override fun getItem(position: Int) = items[position]
+        override fun getItemId(position: Int) = items[position].id.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val v = convertView ?: layoutInflater.inflate(R.layout.item_alarm, parent, false)
+            val a = items[position]
+            v.findViewById<TextView>(R.id.tvTitle).text = a.title
+            v.findViewById<TextView>(R.id.tvSub).text = describe(a)
+            v.findViewById<TextView>(R.id.tvState).text = stateText(a)
+            val sw = v.findViewById<Switch>(R.id.swEnabled)
+            sw.setOnCheckedChangeListener(null)
+            sw.isChecked = a.enabled
+            sw.setOnCheckedChangeListener { _, checked -> toggle(a.id, checked) }
+            return v
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        prefs = Prefs(this)
         Alarms.ensureChannels(this)
 
-        etMinutes = findViewById(R.id.etMinutes)
-        etMessage = findViewById(R.id.etMessage)
-        swSound = findViewById(R.id.swSound)
-        swVibrate = findViewById(R.id.swVibrate)
-        swWindow = findViewById(R.id.swWindow)
-        btnWinStart = findViewById(R.id.btnWinStart)
-        btnWinEnd = findViewById(R.id.btnWinEnd)
-        btnToggle = findViewById(R.id.btnToggle)
-        tvCountdown = findViewById(R.id.tvCountdown)
-        tvStatus = findViewById(R.id.tvStatus)
+        list = findViewById(R.id.list)
+        tvEmpty = findViewById(R.id.tvEmpty)
         tvPerm = findViewById(R.id.tvPerm)
         btnAdmin = findViewById(R.id.btnAdmin)
-        btnPause1 = findViewById(R.id.btnPause1)
-        btnPause2 = findViewById(R.id.btnPause2)
-        btnPause3 = findViewById(R.id.btnPause3)
+        list.adapter = adapter
 
-        btnPause1.setOnClickListener { pause(1) }
-        btnPause2.setOnClickListener { pause(2) }
-        btnPause3.setOnClickListener { pause(3) }
+        list.setOnItemClickListener { _, _, pos, _ ->
+            startActivity(Intent(this, EditActivity::class.java).putExtra("id", items[pos].id))
+        }
+        findViewById<Button>(R.id.btnAdd).setOnClickListener {
+            startActivity(Intent(this, EditActivity::class.java))
+        }
+        findViewById<Button>(R.id.btnPause1).setOnClickListener { pauseAll(1) }
+        findViewById<Button>(R.id.btnPause2).setOnClickListener { pauseAll(2) }
+        findViewById<Button>(R.id.btnPause3).setOnClickListener { pauseAll(3) }
+        tvPerm.setOnClickListener { fixNext() }
         btnAdmin.setOnClickListener {
             startActivity(
                 Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
@@ -90,50 +95,11 @@ class MainActivity : Activity() {
                     )
             )
         }
-
-        etMinutes.setText(prefs.minutes.toString())
-        etMessage.setText(prefs.message)
-        swSound.isChecked = prefs.sound
-        swVibrate.isChecked = prefs.vibrate
-        swWindow.isChecked = prefs.useWindow
-
-        // 소리/진동은 서로 독립적으로 저장된다.
-        swSound.setOnCheckedChangeListener { _, c -> prefs.sound = c }
-        swVibrate.setOnCheckedChangeListener { _, c -> prefs.vibrate = c }
-        swWindow.setOnCheckedChangeListener { _, c ->
-            prefs.useWindow = c
-            refreshUi()
-        }
-        etMessage.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) { prefs.message = s?.toString().orEmpty() }
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-        })
-
-        btnWinStart.setOnClickListener {
-            TimePickerDialog(this, { _, h, m ->
-                prefs.startMin = h * 60 + m
-                refreshUi()
-            }, prefs.startMin / 60, prefs.startMin % 60, true).show()
-        }
-        btnWinEnd.setOnClickListener {
-            TimePickerDialog(this, { _, h, m ->
-                prefs.endMin = h * 60 + m
-                refreshUi()
-            }, prefs.endMin / 60, prefs.endMin % 60, true).show()
-        }
-
-        btnToggle.setOnClickListener { if (prefs.running) stop() else start() }
-        findViewById<Button>(R.id.btnTest).setOnClickListener {
-            if (missing().isNotEmpty()) fixNext()
-            Alarms.ring(this)
-        }
-        tvPerm.setOnClickListener { fixNext() }
     }
 
     override fun onResume() {
         super.onResume()
-        refreshUi()
+        refreshTop()
         handler.post(ticker)
     }
 
@@ -142,7 +108,78 @@ class MainActivity : Activity() {
         handler.removeCallbacks(ticker)
     }
 
+    // ---- 목록 ----
+
+    private fun reload() {
+        items = AlarmStore.load(this)
+        adapter.notifyDataSetChanged()
+        tvEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun describe(a: Alarm): String {
+        val parts = mutableListOf("${a.minutes}분마다")
+        if (a.useWindow) parts.add("${fmtTime(a.startMin)}~${fmtTime(a.endMin)}")
+        parts.add(
+            when {
+                a.sound && a.vibrate -> "소리+진동"
+                a.sound -> "소리"
+                a.vibrate -> "진동"
+                else -> "무음"
+            }
+        )
+        return parts.joinToString(" · ")
+    }
+
+    private fun stateText(a: Alarm): String {
+        if (!a.enabled) return "꺼짐"
+        val now = System.currentTimeMillis()
+        if (a.pausedUntil > now) {
+            val at = SimpleDateFormat("HH:mm", Locale.KOREA).format(Date(a.nextAt))
+            return "⏸ 잠시 꺼짐 — $at 에 다시 울려요"
+        }
+        val left = ((a.nextAt - now) / 1000).coerceAtLeast(0)
+        val h = left / 3600
+        val m = left % 3600 / 60
+        val s = left % 60
+        val t = if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+        return "다음 알람까지 $t"
+    }
+
+    private fun toggle(id: Int, checked: Boolean) {
+        val a = AlarmStore.get(this, id) ?: return
+        if (checked) {
+            if (missing().isNotEmpty()) fixNext()
+            Alarms.enable(this, a)
+        } else {
+            Alarms.disable(this, a) // 설정은 지우지 않고 그대로 남긴다.
+        }
+        reload()
+    }
+
+    private fun pauseAll(hours: Int) {
+        if (items.none { it.enabled }) {
+            Toast.makeText(this, "켜져 있는 알람이 없어요", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Alarms.pauseAll(this, hours)
+        Toast.makeText(this, "${hours}시간 동안 알람을 잠시 꺼요", Toast.LENGTH_SHORT).show()
+        reload()
+    }
+
     // ---- 권한 ----
+
+    private fun refreshTop() {
+        val miss = missing()
+        if (miss.isEmpty()) {
+            tvPerm.visibility = View.GONE
+        } else {
+            tvPerm.visibility = View.VISIBLE
+            tvPerm.text = "⚠ 허용이 필요해요: ${miss.joinToString(", ")}\n눌러서 설정하기"
+        }
+        val dpm = getSystemService(DevicePolicyManager::class.java)
+        val adminOn = dpm.isAdminActive(ComponentName(this, AdminReceiver::class.java))
+        btnAdmin.visibility = if (adminOn) View.GONE else View.VISIBLE
+    }
 
     private fun missing(): List<String> {
         val list = mutableListOf<String>()
@@ -174,91 +211,5 @@ class MainActivity : Activity() {
         ) {
             startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, uri))
         }
-    }
-
-    // ---- 시작/중지 ----
-
-    private fun start() {
-        val m = (etMinutes.text.toString().toIntOrNull() ?: 10).coerceIn(1, 1440)
-        etMinutes.setText(m.toString())
-        prefs.minutes = m
-        if (missing().isNotEmpty()) fixNext()
-        prefs.running = true
-        Alarms.scheduleNext(this)
-        refreshUi()
-    }
-
-    /** 진행 중인 알람을 hours시간 동안 잠시 끈다. */
-    private fun pause(hours: Int) {
-        if (!prefs.running) return
-        Alarms.snooze(this, hours)
-        Toast.makeText(this, "${hours}시간 동안 알람을 잠시 꺼요", Toast.LENGTH_SHORT).show()
-        refreshUi()
-    }
-
-    private fun stop() {
-        prefs.running = false
-        prefs.pausedUntil = 0L
-        Alarms.cancel(this)
-        refreshUi()
-    }
-
-    // ---- 화면 갱신 ----
-
-    private fun fmtTime(min: Int) = "%02d:%02d".format(min / 60, min % 60)
-
-    private fun refreshUi() {
-        val running = prefs.running
-        btnToggle.text = if (running) "중지" else "시작"
-        etMinutes.isEnabled = !running
-
-        swWindow.isChecked = prefs.useWindow
-        btnWinStart.text = "켜지는 시간 ${fmtTime(prefs.startMin)}"
-        btnWinEnd.text = "꺼지는 시간 ${fmtTime(prefs.endMin)}"
-        btnWinStart.isEnabled = prefs.useWindow
-        btnWinEnd.isEnabled = prefs.useWindow
-
-        val paused = running && prefs.pausedUntil > System.currentTimeMillis()
-        var status = when {
-            paused -> {
-                val at = SimpleDateFormat("HH:mm", Locale.KOREA).format(Date(prefs.nextAt))
-                "⏸ 잠시 꺼짐 — $at 에 다시 울려요"
-            }
-            running -> "${prefs.minutes}분마다 알람 울리는 중"
-            else -> "대기 중"
-        }
-        if (prefs.useWindow) {
-            status += "\n(${fmtTime(prefs.startMin)} ~ ${fmtTime(prefs.endMin)} 사이에만)"
-        }
-        tvStatus.text = status
-
-        btnPause1.isEnabled = running
-        btnPause2.isEnabled = running
-        btnPause3.isEnabled = running
-
-        val dpm = getSystemService(DevicePolicyManager::class.java)
-        val adminOn = dpm.isAdminActive(ComponentName(this, AdminReceiver::class.java))
-        btnAdmin.visibility = if (adminOn) android.view.View.GONE else android.view.View.VISIBLE
-
-        val miss = missing()
-        if (miss.isEmpty()) {
-            tvPerm.visibility = android.view.View.GONE
-        } else {
-            tvPerm.visibility = android.view.View.VISIBLE
-            tvPerm.text = "⚠ 허용이 필요해요: ${miss.joinToString(", ")}\n눌러서 설정하기"
-        }
-        refreshCountdown()
-    }
-
-    private fun refreshCountdown() {
-        if (!prefs.running) {
-            tvCountdown.text = "--:--"
-            return
-        }
-        val left = ((prefs.nextAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-        val h = left / 3600
-        val m = left % 3600 / 60
-        val s = left % 60
-        tvCountdown.text = if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
     }
 }
