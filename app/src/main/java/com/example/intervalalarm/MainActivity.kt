@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var tvEmpty: TextView
     private lateinit var tvPerm: TextView
     private lateinit var btnAdmin: Button
+    private lateinit var btnAdminOff: Button
     private var items: List<Alarm> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
 
@@ -70,7 +71,17 @@ class MainActivity : Activity() {
         tvEmpty = findViewById(R.id.tvEmpty)
         tvPerm = findViewById(R.id.tvPerm)
         btnAdmin = findViewById(R.id.btnAdmin)
+        btnAdminOff = findViewById(R.id.btnAdminOff)
         list.adapter = adapter
+        btnAdminOff.setOnClickListener {
+            try {
+                getSystemService(DevicePolicyManager::class.java)
+                    .removeActiveAdmin(ComponentName(this, AdminReceiver::class.java))
+            } catch (e: Exception) {
+            }
+            Toast.makeText(this, "화면 끄기 권한을 해제했어요", Toast.LENGTH_SHORT).show()
+            refreshTop()
+        }
 
         list.setOnItemClickListener { _, _, pos, _ ->
             startActivity(Intent(this, EditActivity::class.java).putExtra("id", items[pos].id))
@@ -179,6 +190,7 @@ class MainActivity : Activity() {
         val dpm = getSystemService(DevicePolicyManager::class.java)
         val adminOn = dpm.isAdminActive(ComponentName(this, AdminReceiver::class.java))
         btnAdmin.visibility = if (adminOn) View.GONE else View.VISIBLE
+        btnAdminOff.visibility = if (adminOn) View.VISIBLE else View.GONE
     }
 
     private fun missing(): List<String> {

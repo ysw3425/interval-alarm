@@ -22,6 +22,13 @@
         android:text="음량 버튼으로 화면 끄기 허용하기"
         android:visibility="gone" />
 
+    <Button
+        android:id="@+id/btnAdminOff"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="화면 끄기 권한 해제 (앱을 삭제하기 전에 누르세요)"
+        android:visibility="gone" />
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
